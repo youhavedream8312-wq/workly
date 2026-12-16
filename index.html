@@ -1,1 +1,425 @@
 
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AETHER // Kinetic Cybernetic Interface</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for interactive harmonic UI feedback -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Theme Variables & Kinetic Custom Properties */
+        :root {
+            --bg-primary: #06080f;
+            --bg-surface: rgba(15, 21, 38, 0.55);
+            --border-glow: rgba(0, 240, 255, 0.25);
+            --accent-primary: #00f0ff;
+            --accent-secondary: #7000ff;
+            --accent-tertiary: #ff007a;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --particle-rgb: 0, 240, 255;
+            --particle-sec-rgb: 112, 0, 255;
+        }
+
+        [data-theme="solar"] {
+            --bg-primary: #0c0605;
+            --bg-surface: rgba(34, 15, 12, 0.55);
+            --border-glow: rgba(255, 107, 0, 0.3);
+            --accent-primary: #ff6b00;
+            --accent-secondary: #ff0055;
+            --accent-tertiary: #ffbe0b;
+            --particle-rgb: 255, 107, 0;
+            --particle-sec-rgb: 255, 0, 85;
+        }
+
+        [data-theme="aurora"] {
+            --bg-primary: #040d0a;
+            --bg-surface: rgba(10, 32, 26, 0.55);
+            --border-glow: rgba(0, 255, 163, 0.28);
+            --accent-primary: #00ffa3;
+            --accent-secondary: #00b8ff;
+            --accent-tertiary: #b829ff;
+            --particle-rgb: 0, 255, 163;
+            --particle-sec-rgb: 0, 184, 255;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            overflow-x: hidden;
+            transition: background-color 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            margin: 0;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Background Interactive Canvas */
+        #network-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Ambient Radial Glow Orbs */
+        .ambient-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(110px);
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.32;
+            transition: background 0.8s ease;
+        }
+
+        /* Custom Kinetic Cursor Follower (Desktop Only) */
+        @media (pointer: fine) {
+            body {
+                cursor: none;
+            }
+            a, button, input, .interactive-target {
+                cursor: none;
+            }
+            #cursor-dot {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 8px;
+                height: 8px;
+                background: var(--accent-primary);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 9999;
+                transform: translate(-50%, -50%);
+                box-shadow: 0 0 12px var(--accent-primary);
+                transition: background-color 0.3s ease, width 0.2s ease, height 0.2s ease;
+            }
+            #cursor-ring {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 38px;
+                height: 38px;
+                border: 1.5px solid var(--accent-primary);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 9998;
+                transform: translate(-50%, -50%);
+                transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                            height 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                            border-color 0.3s ease,
+                            background-color 0.25s ease;
+                opacity: 0.75;
+            }
+            #cursor-ring.cursor-hover {
+                width: 58px;
+                height: 58px;
+                background-color: rgba(255, 255, 255, 0.05);
+                border-color: var(--accent-tertiary);
+            }
+        }
+        @media (pointer: coarse) {
+            #cursor-dot, #cursor-ring {
+                display: none !important;
+            }
+        }
+
+        /* Glassmorphism 3D Tilt Cards */
+        .tilt-card-wrapper {
+            perspective: 1200px;
+        }
+
+        .glass-card {
+            background: var(--bg-surface);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--border-glow);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out, border-color 0.4s ease, background 0.4s ease, box-shadow 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(255, 255, 255, 0.09),
+                transparent 45%
+            );
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .glass-card:hover::before {
+            opacity: 1;
+        }
+
+        .glass-card:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 25px rgba(var(--particle-rgb), 0.18);
+        }
+
+        .tilt-inner-depth {
+            transform: translateZ(24px);
+        }
+
+        /* Magnetic Buttons */
+        .magnetic-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+            will-change: transform;
+        }
+
+        .btn-cyber-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: #04070d;
+            font-weight: 700;
+            box-shadow: 0 0 24px rgba(var(--particle-rgb), 0.4);
+        }
+
+        .btn-cyber-primary:hover {
+            box-shadow: 0 0 36px rgba(var(--particle-rgb), 0.7);
+        }
+
+        .btn-cyber-outline {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glow);
+            color: var(--text-main);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-cyber-outline:hover {
+            border-color: var(--accent-primary);
+            background: rgba(var(--particle-rgb), 0.08);
+        }
+
+        /* Scroll Reveal Animations */
+        .reveal-node {
+            opacity: 0;
+            transform: translateY(32px) scale(0.98);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal-node.is-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Cyber Gradient Text */
+        .text-cyber-gradient {
+            background: linear-gradient(120deg, #ffffff 10%, var(--accent-primary) 55%, var(--accent-secondary) 95%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Radial Progress Ring Transitions */
+        .progress-ring-circle {
+            transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.5s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Subtle Scanline Overlay */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.14) 50%,
+                rgba(0,0,0,0.14)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* Custom Range Slider */
+        input[type="range"].cyber-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"].cyber-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            box-shadow: 0 0 12px var(--accent-primary);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].cyber-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-white">
+
+    <!-- Custom Kinetic Cursor -->
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+
+    <!-- Ambient Background Glow Orbs -->
+    <div id="orb-1" class="ambient-orb w-96 h-96 -top-24 -left-24" style="background: var(--accent-primary);"></div>
+    <div id="orb-2" class="ambient-orb w-[34rem] h-[34rem] top-1/2 -right-32" style="background: var(--accent-secondary);"></div>
+
+    <!-- Interactive Particle Network Canvas -->
+    <canvas id="network-canvas"></canvas>
+
+    <!-- Subtle Scanline Texture -->
+    <div class="fixed inset-0 scanlines z-[1] opacity-40"></div>
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Top Glass Navigation Bar -->
+    <header class="sticky top-0 z-40 border-b border-white/10 backdrop-blur-xl bg-black/30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            <!-- Brand Emblem -->
+            <a href="#" class="flex items-center gap-3 group interactive-target">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center relative overflow-hidden border border-white/20"
+                     style="background: linear-gradient(135deg, rgba(var(--particle-rgb),0.25), rgba(var(--particle-sec-rgb),0.25));">
+                    <svg class="w-6 h-6 transition-transform duration-500 group-hover:rotate-180" style="color: var(--accent-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-bold tracking-wider text-lg block leading-none">AETHER<span style="color: var(--accent-primary);">.OS</span></span>
+                    <span class="font-mono-tech text-[10px] tracking-widest uppercase text-slate-400">Kinetic Core v4.2</span>
+                </div>
+            </a>
+
+            <!-- Desktop Navigation Links -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+                <a href="#telemetry" class="hover:text-white transition-colors interactive-target">Telemetry</a>
+                <a href="#visualizer" class="hover:text-white transition-colors interactive-target">Harmonic Wave</a>
+                <a href="#modules" class="hover:text-white transition-colors interactive-target">Neural Modules</a>
+            </nav>
+
+            <!-- Theme Palette Switcher & Sound Toggle -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center p-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md" role="group" aria-label="Color Theme Switcher">
+                    <button data-set-theme="cyber" class="theme-btn px-3 py-1.5 rounded-full text-xs font-mono-tech font-medium transition-all interactive-target bg-white/15 text-white shadow-sm" title="Cyber Neon">
+                        <span class="inline-block w-2 h-2 rounded-full bg-[#00f0ff] mr-1"></span><span class="hidden sm:inline">NEON</span>
+                    </button>
+                    <button data-set-theme="solar" class="theme-btn px-3 py-1.5 rounded-full text-xs font-mono-tech font-medium text-slate-400 hover:text-white transition-all interactive-target" title="Solar Flare">
+                        <span class="inline-block w-2 h-2 rounded-full bg-[#ff6b00] mr-1"></span><span class="hidden sm:inline">SOLAR</span>
+                    </button>
+                    <button data-set-theme="aurora" class="theme-btn px-3 py-1.5 rounded-full text-xs font-mono-tech font-medium text-slate-400 hover:text-white transition-all interactive-target" title="Aurora Borealis">
+                        <span class="inline-block w-2 h-2 rounded-full bg-[#00ffa3] mr-1"></span><span class="hidden sm:inline">AURORA</span>
+                    </button>
+                </div>
+
+                <button id="audio-toggle-btn" class="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:border-white/30 text-slate-300 hover:text-white transition-all interactive-target" title="Toggle UI Synth Audio">
+                    <svg id="audio-icon-off" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                    <svg id="audio-icon-on" class="w-5 h-5 hidden" style="color: var(--accent-primary);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Layer -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 space-y-24">
+
+        <!-- HERO SECTION -->
+        <section class="min-h-[72vh] flex flex-col justify-center items-start pt-4">
+            <div class="reveal-node inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-white/15 bg-white/5 backdrop-blur-md mb-6">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style="background-color: var(--accent-primary);"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5" style="background-color: var(--accent-primary);"></span>
+                </span>
+                <span class="font-mono-tech text-xs tracking-widest uppercase text-slate-300">Neural Mesh Online // Pointer Physics Active</span>
+            </div>
+
+            <h1 class="reveal-node text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.08] max-w-4xl mb-6">
+                Synthesizing <span class="text-cyber-gradient">Kinetic Motion</span> &amp; Real-Time Telemetry.
+            </h1>
+
+            <p class="reveal-node text-base sm:text-xl text-slate-400 max-w-2xl leading-relaxed mb-10">
+                Move your cursor across the viewport to warp the quantum particle field, click to trigger shockwave repulsion, and manipulate live harmonic telemetry modules in real time.
+            </p>
+
+            <!-- Magnetic Action Buttons + Field Mode Control -->
+            <div class="reveal-node flex flex-wrap items-center gap-4">
+                <button id="pulse-shockwave-btn" class="magnetic-btn btn-cyber-primary px-7 py-4 rounded-2xl text-sm sm:text-base tracking-wide interactive-target">
+                    <svg class="w-5 h-5 mr-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    Emit Kinetic Pulse
+                </button>
+
+                <button id="toggle-field-mode-btn" class="magnetic-btn btn-cyber-outline px-6 py-4 rounded-2xl text-sm sm:text-base font-medium interactive-target">
+                    <span class="font-mono-tech text-xs uppercase tracking-wider mr-2 text-slate-400">Field Mode:</span>
+                    <span id="field-mode-label" class="font-bold" style="color: var(--accent-primary);">REPEL</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- LIVE TELEMETRY & RADIAL METRICS DASHBOARD -->
+        <section id="telemetry" class="space-y-8">
+            <div class="reveal-node flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-5">
+                <div>
+                    <p class="font-mono-tech text-xs uppercase tracking-widest mb-1" style="color: var(--accent-primary);">01 // SYSTEM TELEMETRY</p>
+                    <h2 class="text-2xl sm:text-4xl font-bold tracking-tight">Live Quantum Core Metrics</h2>
+                </div>
+                <button id="randomize-metrics-btn" class="magnetic-btn btn-cyber-outline px-4 py-2.5 rounded-xl text-xs font-mono-tech uppercase tracking-wider interactive-target self-start sm:self-auto">
+                    ↻ Recalibrate Nodes
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Metric Card 1 -->
+                <div class="tilt-card-wrapper reveal-node">
+                    <div class="glass-card rounded-3xl p-6 h-full flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-4 tilt-inner-depth">
+                            <span class="font-mono-tech text-xs uppercase tracking-wider text-slate-400">Neural Throughput</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+18.4%</span>
+                        </div>
+
+                        <div class="flex items-center gap-5 my-2 tilt-inner-depth">
+                            <div class="relative w-20 h-20 flex-shrink-0">
+                                <svg class="w-20 h-20" viewBox="0 0 80 80">
+                                    <circle cx="40" cy="40" r="34" stroke="rgba(255,255,255,0.08)" stroke-width="6" fill="none" />
+                                    <circle id="ring-1" class="progress-ring-circle" cx="40" cy="40" r="34" stroke="var(--accent-primary)" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="213.6" stroke-dashoffset="213.6" data-target-percent="88" />
+                                </svg>
+                                <span id="ring-text-1" class="absolute 
