@@ -1,0 +1,15 @@
+/* Replace old accent colours with monochrome */
+body {
+  background: #050505;
+  color: #FFFFFF;
+}
+
+.card {
+  background: #000000;
+  border: 1px solid #FFFFFF;
+}
+
+.card:hover {
+  border-color: #FFFFFF;
+  box-shadow: 0 15px 35px #222222;
+}
