@@ -1,15 +1,210 @@
-/* Replace old accent colours with monochrome */
+
+/* =================================
+   WORKLY - BLACK & WHITE THEME
+   ================================= */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: #050505;
+  background: #000000;
   color: #FFFFFF;
+  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 7%;
+  background: #000000;
+  border-bottom: 1px solid #333333;
+}
+
+.logo {
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #FFFFFF;
+}
+
+nav a {
+  color: #FFFFFF;
+  text-decoration: none;
+  margin-left: 18px;
+  font-size: 15px;
+  transition: opacity 0.3s;
+}
+
+nav a:hover {
+  opacity: 0.6;
+}
+
+/* HERO SECTION */
+
+.hero {
+  min-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 50px 20px;
+  background: #000000;
+}
+
+.hero h1 {
+  font-size: clamp(48px, 12vw, 100px);
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: #FFFFFF;
+}
+
+.hero p {
+  margin: 20px 0;
+  color: #CCCCCC;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* MAIN BUTTON */
+
+.main-btn {
+  background: #FFFFFF;
+  color: #000000;
+  padding: 15px 32px;
+  border: 1px solid #FFFFFF;
+  border-radius: 30px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.main-btn:hover {
+  background: #000000;
+  color: #FFFFFF;
+}
+
+/* DIVISIONS SECTION */
+
+.section {
+  padding: 60px 7%;
+  text-align: center;
+  background: #000000;
+}
+
+.section h2 {
+  font-size: 30px;
+  margin-bottom: 35px;
+  color: #FFFFFF;
+}
+
+/* DIVISION CARDS */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(220px, 1fr)
+  );
+  gap: 25px;
 }
 
 .card {
   background: #000000;
   border: 1px solid #FFFFFF;
+  border-radius: 16px;
+  padding: 35px 20px;
+  min-height: 190px;
+  transition: 0.3s;
 }
 
 .card:hover {
-  border-color: #FFFFFF;
-  box-shadow: 0 15px 35px #222222;
+  background: #FFFFFF;
+  color: #000000;
 }
+
+.card h3 {
+  font-size: 21px;
+  margin-bottom: 15px;
+  color: inherit;
+}
+
+.card p {
+  color: #CCCCCC;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.card:hover p {
+  color: #222222;
+}
+
+/* FOOTER */
+
+footer {
+  background: #000000;
+  border-top: 1px solid #FFFFFF;
+  padding: 25px;
+  text-align: center;
+  color: #CCCCCC;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+  header {
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px 15px;
+  }
+
+  nav a {
+    margin: 0 9px;
+    font-size: 14px;
+  }
+
+  .hero {
+    min-height: 75vh;
+    padding: 40px 18px;
+  }
+
+  .hero h1 {
+    font-size: 52px;
+    letter-spacing: 3px;
+  }
+
+  .hero p {
+    font-size: 16px;
+  }
+
+  .section {
+    padding: 45px 18px;
+  }
+
+  .section h2 {
+    font-size: 27px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .card {
+    min-height: 180px;
+  }
+}
+
